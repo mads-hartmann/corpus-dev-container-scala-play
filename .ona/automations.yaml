@@ -1,0 +1,37 @@
+tasks:
+  installDeps:
+    name: Install dependencies
+    description: Resolve sbt and project dependencies.
+    command: |
+      sbt update
+    triggeredBy:
+      - manual
+      - postDevcontainerStart
+      - prebuild
+
+  compile:
+    name: Compile
+    description: Compile the Play application.
+    command: |
+      sbt compile
+    triggeredBy:
+      - manual
+    dependsOn:
+      - installDeps
+
+services:
+  dev-server:
+    name: Play Dev Server
+    description: Run the Play Framework dev server.
+    triggeredBy:
+      - manual
+      - postEnvironmentStart
+    commands:
+      start: |
+        ona environment port open 9000 --dont-wait --admission creator_only --name "dev-server"
+        sbt -Dhttp.address=0.0.0.0 -Dhttp.port=9000 -Dplay.filters.hosts.allowed.0="." run
+      ready: |
+        until curl -sf http://localhost:9000/healthz > /dev/null; do
+          echo "Waiting for port 9000..."
+          sleep 2
+        done
