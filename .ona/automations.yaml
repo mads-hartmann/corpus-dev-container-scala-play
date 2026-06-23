@@ -1,0 +1,39 @@
+tasks:
+  installDeps:
+    name: Install dependencies
+    description: Resolve and download sbt/Play project dependencies.
+    command: |
+      sbt update
+    triggeredBy:
+      - manual
+      - postDevcontainerStart
+      - prebuild
+
+  compile:
+    name: Compile
+    description: Compile the Scala Play project.
+    command: |
+      sbt compile
+    triggeredBy:
+      - manual
+    dependsOn:
+      - installDeps
+
+services:
+  devServer:
+    name: Play Dev Server
+    description: Run the Play Framework dev server on port 9000.
+    triggeredBy:
+      - manual
+      - postEnvironmentStart
+    commands:
+      start: |
+        ona environment port open 9000 --dont-wait --admission creator_only --name "Play Dev Server"
+        sbt -Dhttp.address=0.0.0.0 \
+            -Dhttp.port=9000 \
+            -Dplay.filters.hosts.allowed.0=. \
+            run
+      ready: |
+        until curl -sf http://localhost:9000/healthz > /dev/null; do
+          sleep 2
+        done

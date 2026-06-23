@@ -1,0 +1,19 @@
+{
+	"name": "Scala Play Corpus App",
+	"build": {
+		"context": ".",
+		"dockerfile": "Dockerfile"
+	},
+	"features": {
+		"ghcr.io/devcontainers/features/java": {
+			"version": "21"
+		}
+	},
+	"forwardPorts": [9000],
+	"portsAttributes": {
+		"9000": {
+			"label": "Play Dev Server",
+			"onAutoForward": "notify"
+		}
+	}
+}
