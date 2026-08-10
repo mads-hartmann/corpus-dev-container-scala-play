@@ -1,0 +1,11 @@
+{
+  "name": "Scala Play",
+  "image": "mcr.microsoft.com/devcontainers/java:21",
+  "forwardPorts": [9000],
+  "portsAttributes": {
+    "9000": {
+      "label": "Play server",
+      "onAutoForward": "notify"
+    }
+  }
+}

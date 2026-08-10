@@ -1,0 +1,40 @@
+tasks:
+  install-dependencies:
+    name: Install dependencies
+    description: Install the repository-pinned sbt launcher and resolve project dependencies.
+    command: |
+      source "${SDKMAN_DIR}/bin/sdkman-init.sh"
+      if ! command -v sbt >/dev/null 2>&1; then
+        sdk install sbt "$(cut -d= -f2 project/build.properties)"
+      fi
+      sbt update
+    triggeredBy:
+      - manual
+      - postDevcontainerStart
+      - prebuild
+
+  compile:
+    name: Compile
+    description: Compile the Scala Play application.
+    command: |
+      source "${SDKMAN_DIR}/bin/sdkman-init.sh"
+      sbt compile
+    triggeredBy:
+      - manual
+    dependsOn:
+      - install-dependencies
+
+services:
+  play-server:
+    name: play-server
+    description: Run the Scala Play development server.
+    commands:
+      start: |
+        "${SDKMAN_DIR}/candidates/sbt/current/bin/sbt" -Dhttp.address=0.0.0.0 -Dhttp.port=9000 run &
+        server_pid=$!
+        ona environment port open 9000 --dont-wait --admission creator_only --name play-server
+        wait "${server_pid}"
+      ready: curl -fsS http://localhost:9000/healthz
+    triggeredBy:
+      - manual
+      - postEnvironmentStart
