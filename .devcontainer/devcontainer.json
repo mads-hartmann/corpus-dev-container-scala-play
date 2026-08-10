@@ -1,0 +1,13 @@
+{
+  "name": "Scala Play",
+  "build": {
+    "dockerfile": "Dockerfile"
+  },
+  "forwardPorts": [9000],
+  "portsAttributes": {
+    "9000": {
+      "label": "Play application",
+      "onAutoForward": "notify"
+    }
+  }
+}

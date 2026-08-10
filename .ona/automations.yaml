@@ -1,0 +1,33 @@
+tasks:
+  install-dependencies:
+    name: Install dependencies
+    description: Resolve the sbt build and application dependencies.
+    command: sbt update
+    triggeredBy:
+      - manual
+      - postDevcontainerStart
+      - prebuild
+
+  compile:
+    name: Compile
+    description: Compile the Scala Play application.
+    command: sbt compile
+    triggeredBy:
+      - manual
+    dependsOn:
+      - install-dependencies
+
+services:
+  play-server:
+    name: Play server
+    description: Run the Play application in development mode.
+    triggeredBy:
+      - manual
+      - postEnvironmentStart
+    commands:
+      start: |
+        ona environment port open 9000 --admission creator_only --name play-server
+        app_host=$(ona environment port get 9000 -f URL | cut -c 9-)
+        printf 'include file("%s/conf/application.conf")\nplay.filters.hosts.allowed = ["localhost", "127.0.0.1", "%s"]\n' "$PWD" "$app_host" > /tmp/scala-play-ona.conf
+        sbt -Dconfig.file=/tmp/scala-play-ona.conf -Dhttp.address=0.0.0.0 -Dhttp.port=9000 run
+      ready: curl -fsS http://localhost:9000/healthz
