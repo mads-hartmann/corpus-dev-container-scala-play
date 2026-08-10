@@ -1,0 +1,31 @@
+tasks:
+  install-dependencies:
+    name: Install dependencies
+    command: sbt update
+    triggeredBy:
+      - manual
+      - postDevcontainerStart
+      - prebuild
+
+  build:
+    name: Build
+    command: sbt compile
+    dependsOn:
+      - install-dependencies
+    triggeredBy:
+      - manual
+
+services:
+  play:
+    name: play
+    commands:
+      start: |
+        sbt -Dhttp.address=0.0.0.0 -Dhttp.port=9000 -Dplay.filters.hosts.allowed.0=. run &
+        play_pid=$!
+        trap 'kill "$play_pid" 2>/dev/null; wait "$play_pid"' TERM INT
+        gitpod environment port open 9000 --admission creator_only --name play --protocol http
+        wait "$play_pid"
+      ready: curl -fsS http://localhost:9000/healthz
+    triggeredBy:
+      - manual
+      - postEnvironmentStart
