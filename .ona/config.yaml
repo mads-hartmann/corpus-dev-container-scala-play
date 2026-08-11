@@ -1,0 +1,43 @@
+tasks:
+  installDeps:
+    name: Install dependencies
+    description: Install SBT and resolve the Play application dependencies.
+    command: |
+      set -e
+      mkdir -p "$HOME/.local/bin"
+      if ! command -v sbt >/dev/null 2>&1; then
+        curl -fsSL https://raw.githubusercontent.com/paulp/sbt-extras/master/sbt -o "$HOME/.local/bin/sbt"
+        chmod +x "$HOME/.local/bin/sbt"
+      fi
+      export PATH="$HOME/.local/bin:$PATH"
+      sbt -batch update
+    triggeredBy:
+      - manual
+      - postDevcontainerStart
+      - prebuild
+
+  compile:
+    name: Compile
+    description: Compile the Scala Play application.
+    command: |
+      export PATH="$HOME/.local/bin:$PATH"
+      sbt -batch compile
+    triggeredBy:
+      - manual
+    dependsOn:
+      - installDeps
+
+services:
+  play-server:
+    name: Play server
+    description: Run the Play development server.
+    triggeredBy:
+      - manual
+      - postEnvironmentStart
+    commands:
+      start: |
+        set -e
+        ona environment port open 9000 --admission creator_only --name "Play server"
+        export PATH="$HOME/.local/bin:$PATH"
+        exec sbt -Dhttp.address=0.0.0.0 -Dhttp.port=9000 run
+      ready: curl -fsS http://localhost:9000/healthz
