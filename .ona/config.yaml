@@ -1,0 +1,46 @@
+tasks:
+  installDeps:
+    name: Install dependencies
+    description: Download the project-pinned SBT launcher and resolve Scala Play dependencies.
+    command: |
+      set -e
+      sbt_version="$(sed -n 's/^sbt.version=//p' project/build.properties)"
+      launcher_dir="$HOME/.cache/sbt"
+      launcher="$launcher_dir/sbt-launch-${sbt_version}.jar"
+      mkdir -p "$launcher_dir"
+      if [ ! -s "$launcher" ]; then
+        curl -fsSL "https://repo1.maven.org/maven2/org/scala-sbt/sbt-launch/${sbt_version}/sbt-launch-${sbt_version}.jar" -o "$launcher"
+      fi
+      java -jar "$launcher" update
+    triggeredBy:
+      - manual
+      - postDevcontainerStart
+      - prebuild
+
+  compile:
+    name: Compile
+    description: Compile the Scala Play application.
+    command: |
+      set -e
+      sbt_version="$(sed -n 's/^sbt.version=//p' project/build.properties)"
+      java -jar "$HOME/.cache/sbt/sbt-launch-${sbt_version}.jar" compile
+    triggeredBy:
+      - manual
+    dependsOn:
+      - installDeps
+
+services:
+  play-server:
+    name: Play server
+    description: Run the Scala Play development server.
+    triggeredBy:
+      - manual
+      - postEnvironmentStart
+    commands:
+      start: |
+        set -e
+        ona environment port open 9000 --admission creator_only --name "Play server"
+        exposed_host="$(ona environment port get 9000 -f URL | cut -c 9-)"
+        sbt_version="$(sed -n 's/^sbt.version=//p' project/build.properties)"
+        exec java -Dhttp.address=0.0.0.0 -Dhttp.port=9000 -Dplay.filters.hosts.allowed.0="$exposed_host" -Dplay.filters.hosts.allowed.1="localhost" -Dplay.filters.hosts.allowed.2="127.0.0.1" -jar "$HOME/.cache/sbt/sbt-launch-${sbt_version}.jar" run
+      ready: curl -fsS http://localhost:9000/healthz
