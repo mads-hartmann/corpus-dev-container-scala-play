@@ -39,5 +39,5 @@ services:
         set -e
         ona environment port open 9000 --admission creator_only --name "Play server"
         export PATH="$HOME/.local/bin:$PATH"
-        exec sbt -Dhttp.address=0.0.0.0 -Dhttp.port=9000 run
+        exec sbt -Dplay.filters.hosts.allowed.0=. -Dhttp.address=0.0.0.0 -Dhttp.port=9000 run
       ready: curl -fsS http://localhost:9000/healthz
