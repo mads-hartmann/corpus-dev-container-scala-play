@@ -1,0 +1,7 @@
+{
+  "name": "Scala Play",
+  "build": {
+    "dockerfile": "Dockerfile",
+    "context": ".."
+  }
+}
