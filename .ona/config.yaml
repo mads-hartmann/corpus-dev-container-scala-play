@@ -1,0 +1,32 @@
+tasks:
+  install-dependencies:
+    name: Install dependencies
+    command: sbt update
+    triggeredBy:
+      - manual
+      - postDevcontainerStart
+      - prebuild
+    prebuildRequiresSuccess: true
+
+  build:
+    name: Build
+    command: sbt compile
+    dependsOn:
+      - install-dependencies
+    triggeredBy:
+      - manual
+
+services:
+  play-server:
+    name: Play server
+    commands:
+      start: |
+        ona environment port open 9000 --admission creator_only --name "Play server"
+        export ONA_EXPOSED_HOST="$(ona environment port get 9000 -f URL | cut -c 9-)"
+        export ONA_PLAY_CONFIG="${TMPDIR:-/tmp}/ona-play.conf"
+        printf 'include "application"\nplay.filters.hosts.allowed = ["localhost:9000", "%s"]\n' "${ONA_EXPOSED_HOST}" > "${ONA_PLAY_CONFIG}"
+        sbt -Dhttp.address=0.0.0.0 -Dhttp.port=9000 -Dconfig.file="${ONA_PLAY_CONFIG}" run
+      ready: curl -fsS http://localhost:9000/healthz
+    triggeredBy:
+      - manual
+      - postEnvironmentStart
